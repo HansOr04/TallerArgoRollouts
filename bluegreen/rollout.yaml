@@ -1,0 +1,41 @@
+# Rollout con estrategia Blue-Green.
+# La versión nueva se levanta completa detrás del Service "preview" y solo pasa
+# al Service "active" (el de los usuarios) cuando se promueve manualmente.
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: app-bluegreen
+  namespace: taller-rollouts
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app: app-bluegreen
+  template:
+    metadata:
+      labels:
+        app: app-bluegreen
+    spec:
+      containers:
+        - name: app
+          # v1 = blue; v2 = green
+          image: argoproj/rollouts-demo:blue
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+  strategy:
+    blueGreen:
+      activeService: app-bluegreen-active
+      previewService: app-bluegreen-preview
+      # Promoción manual: la versión nueva espera en preview hasta "promote"
+      autoPromotionEnabled: false
+      # La versión anterior se mantiene 10 minutos para un rollback inmediato
+      scaleDownDelaySeconds: 600
